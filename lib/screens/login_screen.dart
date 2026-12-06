@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../utils/tampilkan_error.dart';
+import 'daftar_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -11,9 +13,9 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final emailCtrl = TextEditingController(text: 'cabang01@perusahaan.com');
+  final emailCtrl = TextEditingController();
   final sandiCtrl = TextEditingController();
-  String peran = 'pelapor';
+  bool sedangMasuk = false;
 
   @override
   void dispose() {
@@ -22,17 +24,28 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void ubahPeran(String baru) {
-    setState(() {
-      peran = baru;
-      emailCtrl.text = baru == 'pelapor'
-          ? 'cabang01@perusahaan.com'
-          : 'teknisi@perusahaan.com';
-    });
+  Future<void> masuk() async {
+    if (emailCtrl.text.trim().isEmpty || sandiCtrl.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Email dan kata sandi tidak boleh kosong')),
+      );
+      return;
+    }
+
+    setState(() => sedangMasuk = true);
+    try {
+      await context.read<AuthProvider>().masuk(emailCtrl.text, sandiCtrl.text);
+    } catch (e) {
+      if (mounted) tampilkanError(context, e, keluarBilaSesiBerakhir: false);
+    } finally {
+      if (mounted) setState(() => sedangMasuk = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final pesanLogin = context.watch<AuthProvider>().pesanLogin;
+
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -45,8 +58,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   const CircleAvatar(
                     radius: 36,
                     child: Text('B',
-                        style: TextStyle(
-                            fontSize: 32, fontWeight: FontWeight.bold)),
+                        style:
+                            TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
                   ),
                   const SizedBox(height: 16),
                   const Text(
@@ -56,16 +69,17 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 4),
                   const Text('Laporan masalah cabang, tetap jalan meski offline'),
                   const SizedBox(height: 24),
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(
-                          value: 'pelapor', label: Text('Pelapor cabang')),
-                      ButtonSegment(value: 'teknisi', label: Text('Teknisi')),
-                    ],
-                    selected: {peran},
-                    onSelectionChanged: (pilihan) => ubahPeran(pilihan.first),
-                  ),
-                  const SizedBox(height: 16),
+                  if (pesanLogin != null)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 16),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.red.shade700),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(pesanLogin),
+                    ),
                   TextField(
                     controller: emailCtrl,
                     keyboardType: TextInputType.emailAddress,
@@ -86,18 +100,34 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 20),
                   SizedBox(
                     width: double.infinity,
+                    height: 48,
                     child: FilledButton(
-                      onPressed: () {
-                        context
-                            .read<AuthProvider>()
-                            .masuk(peran, emailCtrl.text);
-                      },
-                      child: const Text('Masuk'),
+                      onPressed: sedangMasuk ? null : masuk,
+                      child: sedangMasuk
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Text('Masuk'),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const DaftarScreen()),
+                      );
+                    },
+                    child: const Text('Belum punya akun? Daftar'),
+                  ),
                   const Text(
-                    'Akun dibuat admin, satu per cabang.',
+                    'Akun baru perlu diaktifkan admin sebelum bisa dipakai.',
+                    textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.black54),
                   ),
                 ],

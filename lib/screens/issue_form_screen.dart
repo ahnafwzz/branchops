@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../providers/auth_provider.dart';
 import '../providers/issue_provider.dart';
 import '../utils/konstanta.dart';
 import '../widgets/pembungkus.dart';
@@ -31,7 +32,14 @@ class _IssueFormScreenState extends State<IssueFormScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final provider = context.read<IssueProvider>();
+    final profil = context.read<AuthProvider>().profil;
 
+    if (profil == null || profil.branchId == null) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Akunmu belum punya cabang. Hubungi admin.')),
+      );
+      return;
+    }
     if (namaCtrl.text.trim().isEmpty || judulCtrl.text.trim().isEmpty) {
       messenger.showSnackBar(
         const SnackBar(content: Text('Nama pelapor dan judul wajib diisi')),
@@ -39,18 +47,18 @@ class _IssueFormScreenState extends State<IssueFormScreen> {
       return;
     }
 
-    await provider.tambahLaporan(
+    final pesan = await provider.tambahLaporan(
       judul: judulCtrl.text.trim(),
       deskripsi: deskripsiCtrl.text.trim(),
       kategori: kategori,
       prioritas: prioritas,
       namaPelapor: namaCtrl.text.trim(),
+      branchId: profil.branchId!,
+      reporterId: profil.id,
     );
 
     navigator.pop();
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Laporan disimpan')),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(pesan)));
   }
 
   @override

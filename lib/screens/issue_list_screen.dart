@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/issue_provider.dart';
 import '../utils/konstanta.dart';
+import '../utils/tampilkan_error.dart';
 import '../widgets/issue_card.dart';
 import '../widgets/pembungkus.dart';
+import '../widgets/status_koneksi.dart';
 import 'issue_form_screen.dart';
 
 class IssueListScreen extends StatefulWidget {
@@ -17,6 +19,14 @@ class IssueListScreen extends StatefulWidget {
 
 class _IssueListScreenState extends State<IssueListScreen> {
   String filterStatus = 'Semua';
+
+  Future<void> _segarkan() async {
+    try {
+      await context.read<IssueProvider>().sinkronkan();
+    } catch (e) {
+      if (mounted) tampilkanError(context, e);
+    }
+  }
 
   Widget kotakRingkasan(String label, int angka) {
     return Expanded(
@@ -45,7 +55,15 @@ class _IssueListScreenState extends State<IssueListScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Laporan')),
+      appBar: AppBar(
+        title: const Text('Laporan'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: Center(child: StatusKoneksi()),
+          ),
+        ],
+      ),
       floatingActionButton: auth.pelapor
           ? FloatingActionButton(
               onPressed: () {
@@ -59,11 +77,12 @@ class _IssueListScreenState extends State<IssueListScreen> {
           : null,
       body: Pembungkus(
         child: RefreshIndicator(
-          onRefresh: provider.muat,
+          onRefresh: _segarkan,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
+              if (provider.sedangSinkron) const LinearProgressIndicator(),
               Row(
                 children: [
                   kotakRingkasan('Baru', provider.jumlah('Baru')),

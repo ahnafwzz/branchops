@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/issue_provider.dart';
 import 'issue_list_screen.dart';
 import 'profile_screen.dart';
 
@@ -12,6 +14,14 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<IssueProvider>().mulai();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

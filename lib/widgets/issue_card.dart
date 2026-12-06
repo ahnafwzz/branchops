@@ -11,6 +11,8 @@ class IssueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tertunda = issue.syncStatus == 'pending';
+
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -38,8 +40,26 @@ class IssueCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text('${issue.kategori}  -  ${issue.prioritas}'),
-              const SizedBox(height: 4),
-              Text('Status: ${issue.status}'),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Status: ${issue.status}'),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      border: Border.all(),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      tertunda ? 'Tertunda' : 'Terkirim',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),

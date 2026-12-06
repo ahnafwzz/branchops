@@ -3,8 +3,12 @@ import '../models/issue_event.dart';
 
 abstract class IssueRepository {
   Future<List<Issue>> ambilSemua();
+  Future<List<Issue>> ambilPending();
   Future<void> tambah(Issue issue);
-  Future<void> ubahStatus(String id, String status, String catatan, String oleh);
+  Future<void> tandaiTerkirim(String id);
+  Future<void> hapus(String id);
+  Future<void> simpanDariServer(List<Issue> dariServer);
+  Future<void> hapusSemua();
 }
 
 class IssueRepositoryMemori implements IssueRepository {
@@ -17,7 +21,10 @@ class IssueRepositoryMemori implements IssueRepository {
       prioritas: 'Kritis',
       namaPelapor: 'Budi (shift pagi)',
       dibuat: DateTime.now().subtract(const Duration(hours: 1)),
+      branchId: 'cabang-demo',
+      reporterId: 'user-demo',
       status: 'Baru',
+      syncStatus: 'pending',
       riwayat: [
         IssueEvent(
           status: 'Baru',
@@ -35,7 +42,10 @@ class IssueRepositoryMemori implements IssueRepository {
       prioritas: 'Tinggi',
       namaPelapor: 'Sari (shift siang)',
       dibuat: DateTime.now().subtract(const Duration(hours: 5)),
+      branchId: 'cabang-demo',
+      reporterId: 'user-demo',
       status: 'Diproses',
+      syncStatus: 'synced',
       riwayat: [
         IssueEvent(
           status: 'Baru',
@@ -59,7 +69,10 @@ class IssueRepositoryMemori implements IssueRepository {
       prioritas: 'Sedang',
       namaPelapor: 'Budi (shift pagi)',
       dibuat: DateTime.now().subtract(const Duration(days: 1)),
+      branchId: 'cabang-demo',
+      reporterId: 'user-demo',
       status: 'Selesai',
+      syncStatus: 'synced',
       riwayat: [
         IssueEvent(
           status: 'Baru',
@@ -89,20 +102,44 @@ class IssueRepositoryMemori implements IssueRepository {
   }
 
   @override
+  Future<List<Issue>> ambilPending() async {
+    return _data.where((i) => i.syncStatus == 'pending').toList();
+  }
+
+  @override
   Future<void> tambah(Issue issue) async {
     _data.add(issue);
   }
 
   @override
-  Future<void> ubahStatus(
-      String id, String status, String catatan, String oleh) async {
+  Future<void> tandaiTerkirim(String id) async {
     final issue = _data.firstWhere((i) => i.id == id);
-    issue.status = status;
-    issue.riwayat.add(IssueEvent(
-      status: status,
-      catatan: catatan.isEmpty ? '-' : catatan,
-      oleh: oleh,
-      waktu: DateTime.now(),
-    ));
+    issue.syncStatus = 'synced';
+  }
+
+  @override
+  Future<void> hapus(String id) async {
+    _data.removeWhere((i) => i.id == id);
+  }
+
+  @override
+  Future<void> simpanDariServer(List<Issue> dariServer) async {
+    final idServer = dariServer.map((i) => i.id).toSet();
+    _data.removeWhere(
+        (i) => i.syncStatus != 'pending' && !idServer.contains(i.id));
+
+    for (final issueServer in dariServer) {
+      final posisi = _data.indexWhere((i) => i.id == issueServer.id);
+      if (posisi == -1) {
+        _data.add(issueServer);
+      } else if (_data[posisi].syncStatus != 'pending') {
+        _data[posisi] = issueServer;
+      }
+    }
+  }
+
+  @override
+  Future<void> hapusSemua() async {
+    _data.clear();
   }
 }
